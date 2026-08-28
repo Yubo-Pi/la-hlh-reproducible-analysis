@@ -1,0 +1,10 @@
+{
+  "title": "Reproducible analysis code for a cytokine-organ injury signature in lymphoma-associated HLH",
+  "upload_type": "software",
+  "description": "Complete reproducible analysis pipeline, figures, tables, and manuscript regression audit for a prospective multicenter LA-HLH diagnostic-discovery study.",
+  "creators": [{"name":"Pi, Yubo"},{"name":"Wang, Jingshi"},{"name":"Li, Yajun"},{"name":"Yin, Chunrong"},{"name":"Zhu, Lixia"},{"name":"Zhou, Hui"},{"name":"Liu, Ligen"},{"name":"Ye, Xiujin"},{"name":"Wang, Zhao"}],
+  "keywords": ["LA-HLH", "cytokines", "nested cross-validation", "reproducible research"],
+  "version": "1.0.0",
+  "license": "MIT",
+  "related_identifiers": [{"identifier":"https://github.com/Yubo-Pi/la-hlh-reproducible-analysis","relation":"isSupplementTo","scheme":"url"}]
+}

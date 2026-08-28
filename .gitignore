@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.DS_Store
+.idea/
+.vscode/
+.venv/
+venv/
+env/
+outputs/
+data/*
+*.xls
+*.xlsx
+*.joblib
+*.docx
+*.zip
