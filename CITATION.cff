@@ -2,8 +2,8 @@ cff-version: 1.2.0
 message: "If you use this software, please cite the article and archived software release."
 title: "Reproducible analysis code for a cytokine-organ injury signature in lymphoma-associated HLH"
 type: software
-version: "1.0.0"
-date-released: "2026-08-27"
+version: "1.0.1"
+date-released: "2026-08-29"
 authors:
   - {family-names: Pi, given-names: Yubo}
   - {family-names: Wang, given-names: Jingshi}
@@ -15,3 +15,4 @@ authors:
   - {family-names: Ye, given-names: Xiujin}
   - {family-names: Wang, given-names: Zhao}
 repository-code: "https://github.com/Yubo-Pi/la-hlh-reproducible-analysis"
+doi: "10.5281/zenodo.22149222"

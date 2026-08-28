@@ -206,9 +206,9 @@ Do not commit patient-level source data, intermediate predictions, or fitted mod
 
 Citation metadata are provided in `CITATION.cff`. Before creating the final GitHub release:
 
-1. replace the placeholder Zenodo DOI in `CITATION.cff`;
+1. bump the version in `CITATION.cff`, `.zenodo.json`, and `lahhlh_repro/__init__.py`, and record the new Zenodo DOI in `CITATION.cff`;
 2. confirm the MIT license file is present and matches the approved text;
-3. create a versioned Git tag;
-4. archive the tagged release and record the resulting DOI.
+3. create a versioned Git tag and GitHub release;
+4. archive the tagged release on Zenodo and record the resulting DOI in `CITATION.cff`.
 
 The manuscript, software, and dataset should be linked in Zenodo using related identifiers rather than merged into a single undifferentiated archive.
