@@ -23,6 +23,12 @@ Or use pip in a Python 3.12 environment:
 python -m pip install -r requirements.txt
 ```
 
+For development or reproducibility review, install the package itself in editable mode together with the test dependencies:
+
+```bash
+python -m pip install -e ".[test]"
+```
+
 ## Reproduce all analyses
 
 ```bash
