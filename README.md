@@ -1,6 +1,7 @@
 # LA-HLH reproducible analysis code
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.22149222.svg)](https://doi.org/10.5281/zenodo.22149222)
+[![CI](https://github.com/Yubo-Pi/la-hlh-reproducible-analysis/actions/workflows/ci.yml/badge.svg)](https://github.com/Yubo-Pi/la-hlh-reproducible-analysis/actions/workflows/ci.yml)
 
 This repository contains the complete analysis pipeline for *A Data-Driven Cytokine-Organ Injury Signature for Lymphoma-Associated Hemophagocytic Lymphohistiocytosis: A Prospective Multicenter Discovery Study*.
 
