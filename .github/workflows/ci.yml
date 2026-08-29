@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install package with test extras
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[test]"
+
+      - name: Import and CLI smoke checks
+        run: |
+          python -c "import lahhlh_repro, lahhlh_repro.analyses, lahhlh_repro.constants, lahhlh_repro.data, lahhlh_repro.figures, lahhlh_repro.gam, lahhlh_repro.modeling, lahhlh_repro.pipeline, lahhlh_repro.secondary, lahhlh_repro.stats; print('imports OK, version', lahhlh_repro.__version__)"
+          python run_all.py --help
+
+      - name: Run regression tests
+        # Data-dependent tests skip automatically when the protected
+        # workbook is absent; the data-free smoke and planning tests run.
+        run: python -m pytest -q
