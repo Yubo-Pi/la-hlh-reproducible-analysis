@@ -14,3 +14,4 @@ data/*
 *.joblib
 *.docx
 *.zip
+*.egg-info/

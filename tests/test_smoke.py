@@ -13,7 +13,7 @@ from lahhlh_repro.modeling import model_pipeline
 
 
 def test_version_consistent():
-    assert __version__ == "1.0.1"
+    assert __version__ == "1.0.2"
 
 
 def test_model_pipeline_fits_and_predicts_with_missing_values():

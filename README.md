@@ -60,6 +60,6 @@ The locked equation, probabilities, and thresholds are for independent research 
 
 ## Citation and license
 
-Use `CITATION.cff` for citation (v1.0.1; DOI: 10.5281/zenodo.22149222). The code is released under the MIT License (see `LICENSE`).
+Use `CITATION.cff` for citation (v1.0.2). The code is released under the MIT License (see `LICENSE`).
 
 For step-by-step reproduction instructions, start with [`docs/CODE_REPRODUCTION_GUIDE.md`](docs/CODE_REPRODUCTION_GUIDE.md).
