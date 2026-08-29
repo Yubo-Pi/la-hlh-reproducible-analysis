@@ -24,7 +24,7 @@ def model_pipeline(c: float, family: str = "l2", l1_ratio: float | None = None, 
         classifier = LogisticRegression(penalty="l2", C=c, solver="liblinear", max_iter=20_000, random_state=20260722)
     elif family == "elastic":
         classifier = LogisticRegression(
-            penalty="elasticnet", C=c, l1_ratio=l1_ratio, solver="saga", max_iter=30_000,
+            penalty="elasticnet", C=c, l1_ratio=l1_ratio, solver="saga", max_iter=100_000,
             tol=1e-6, random_state=seed,
         )
     else:

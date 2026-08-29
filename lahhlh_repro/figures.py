@@ -48,23 +48,23 @@ def _box(ax, xy, wh, text, color, fontsize=9.5, edge=None):
 
 
 def participant_flow(directory: Path):
-    _style(); fig, ax = plt.subplots(figsize=(8.2, 9.2)); ax.axis("off")
-    _box(ax, (.20,.86), (.60,.09), "Patients screened\n(n=156)", COLORS["light"], 11)
-    _box(ax, (.05,.66), (.36,.14), "Excluded (n=67)\nNot eligible: 32\nDeclined: 27\nOther: 8", "#F8ECEB")
-    _box(ax, (.57,.68), (.38,.10), "Enrolled and analyzed\n(n=89)", "#E7F3F8", 10.5)
-    ax.add_patch(FancyArrowPatch((.50,.86),(.25,.80),arrowstyle="-|>",mutation_scale=14,color=COLORS["grey"]))
-    ax.add_patch(FancyArrowPatch((.55,.86),(.75,.78),arrowstyle="-|>",mutation_scale=14,color=COLORS["grey"]))
-    _box(ax, (.08,.47), (.36,.12), "LA-HLH\n75 patients", "#DCEBFA", 11)
-    _box(ax, (.56,.47), (.36,.12), "Lymphoma controls\n14 patients", "#FDEBD7", 11)
-    ax.add_patch(FancyArrowPatch((.76,.68),(.27,.59),arrowstyle="-|>",mutation_scale=14,color=COLORS["grey"]))
-    ax.add_patch(FancyArrowPatch((.76,.68),(.75,.59),arrowstyle="-|>",mutation_scale=14,color=COLORS["grey"]))
-    _box(ax, (.08,.27), (.84,.11), "Primary conditional analysis: fixed six-feature panel\n10 repetitions × stratified 5-fold outer validation", "#E9F4ED", 10)
-    _box(ax, (.08,.09), (.40,.10), "LPD-background sensitivity\nExcluded 9; analyzed n=80", "#F3EEF8")
-    _box(ax, (.52,.09), (.40,.10), "2-week follow-up set\n69 clinical pairs; 7 complete panel pairs", "#F3EEF8")
-    for start,end in [((.27,.47),(.27,.38)),((.75,.47),(.75,.38)),((.50,.27),(.28,.19)),((.50,.27),(.72,.19))]:
-        ax.add_patch(FancyArrowPatch(start,end,arrowstyle="-|>",mutation_scale=14,color=COLORS["grey"]))
-    ax.set_title("Figure 1. Participant flow and analysis sets", fontsize=14, weight="bold", pad=15)
-    _save(fig,directory,"Figure_1_participant_flow")
+    _style(); fig, ax = plt.subplots(figsize=(8.4, 9.0)); ax.axis("off")
+    _box(ax, (.23,.89), (.54,.065), "Patients assessed for eligibility (n=156)", "#E7F3F8", 10.5)
+    _box(ax, (.08,.73), (.38,.115), "Excluded (n=67)\nNot eligible: 32 · Declined: 27 · Other: 8", "#F8ECEB", 9)
+    _box(ax, (.54,.75), (.38,.075), "Prospective multicenter cohort\nEnrolled and analyzed (n=89)", "#E7F3F8", 9.5)
+    _box(ax, (.08,.58), (.38,.085), "Central cytokine index testing\nBlood before treatment · blinded central assay", "#EEF5FA", 8.7)
+    _box(ax, (.54,.58), (.38,.085), "Clinical reference standard\nHLH-2004 plus lymphoma pathology", "#EEF5FA", 8.7)
+    _box(ax, (.08,.43), (.38,.085), "LA-HLH (n=75)\nB-cell 36 · T/NK-cell 33 · Hodgkin 6", "#DCEBFA", 9)
+    _box(ax, (.54,.43), (.38,.085), "Lymphoma controls (n=14)\nB-cell 3 · T/NK-cell 6 · Hodgkin 5", "#FDEBD7", 9)
+    _box(ax, (.08,.27), (.84,.09), "Primary analysis set (n=89)\nFixed-panel conditional evaluation and end-to-end nested validation", "#E9F4ED", 9.5)
+    _box(ax, (.08,.11), (.40,.09), "LPD-excluded sensitivity set\n71 LA-HLH + 9 controls (n=80)", "#F3EEF8", 8.8)
+    _box(ax, (.52,.11), (.40,.09), "Post-treatment follow-up\n69 clinical pairs · 7 complete six-feature pairs", "#F3EEF8", 8.8)
+    arrows=[((.50,.89),(.27,.845)),((.55,.89),(.73,.825)),((.27,.73),(.27,.665)),((.73,.75),(.73,.665)),
+            ((.27,.58),(.27,.515)),((.73,.58),(.73,.515)),((.27,.43),(.34,.36)),((.73,.43),(.66,.36)),
+            ((.50,.27),(.28,.20)),((.50,.27),(.72,.20))]
+    for start,end in arrows: ax.add_patch(FancyArrowPatch(start,end,arrowstyle="-|>",mutation_scale=13,color=COLORS["grey"],lw=1.3))
+    fig.subplots_adjust(left=.02,right=.98,bottom=.02,top=.98)
+    _save_exact(fig,directory,"Figure_1_participant_flow")
 
 
 def workflow(directory: Path, frame: pd.DataFrame, evaluations: dict, end_to_end):
@@ -135,14 +135,15 @@ def workflow(directory: Path, frame: pd.DataFrame, evaluations: dict, end_to_end
 
 
 def biological_interpretation(directory: Path, coefficients: pd.DataFrame):
-    _style(); fig, ax = plt.subplots(figsize=(10,6)); ax.axis("off")
-    _box(ax,(.06,.62),(.34,.23),"Inflammatory / counter-regulatory\n\nIL-1RA     IL-10     TNF-α","#E7F3F8",11)
-    _box(ax,(.60,.62),(.34,.23),"Systemic / hepatic injury\n\nLDH        TB       AST/ALT","#FDEBD7",11)
-    _box(ax,(.31,.18),(.38,.22),"Integrated six-feature\ndiagnostic signature","#E9F4ED",13)
-    for start in [(.23,.62),(.77,.62)]: ax.add_patch(FancyArrowPatch(start,(.50,.40),arrowstyle="-|>",mutation_scale=18,color=COLORS["navy"],lw=1.6))
-    ax.text(.5,.08,"All standardized coefficients are positive in the locked research specification.",ha="center",color=COLORS["grey"])
-    ax.set_title("Figure 3. Biological interpretation of the six-feature signature",fontsize=14,weight="bold")
-    _save(fig,directory,"Figure_3_biological_interpretation")
+    _style(); data=coefficients.copy(); order=["LDH","TB","AST/ALT","IL-1RA","IL-10","TNF-α"]
+    data=data.set_index("Feature").loc[order].reset_index(); injury={"LDH","TB","AST/ALT"}
+    colors=["#2B6CB0" if feature in injury else "#E68613" for feature in data.Feature]
+    fig,ax=plt.subplots(figsize=(8.7,4.8)); bars=ax.barh(data.Feature,data.Coefficient,color=colors,height=.65)
+    ax.invert_yaxis(); ax.set_xlabel("Standardized coefficient (locked all-data specification)"); ax.grid(axis="x",alpha=.18)
+    for bar,value in zip(bars,data.Coefficient): ax.text(value+.04,bar.get_y()+bar.get_height()/2,f"{value:.2f}",va="center",fontsize=9)
+    ax.legend(handles=[plt.Line2D([0],[0],color="#2B6CB0",lw=8,label="Systemic / hepatic injury"),
+                       plt.Line2D([0],[0],color="#E68613",lw=8,label="Inflammatory / counter-regulatory")],frameon=False,loc="lower right")
+    ax.set_xlim(0,max(data.Coefficient)*1.22); fig.tight_layout(); _save(fig,directory,"Figure_3_biological_interpretation")
 
 
 def roc_figure(directory: Path, evaluations: dict):
@@ -190,8 +191,7 @@ def calibration_dca(directory: Path, evaluation):
     axes[1].plot(dca.threshold,dca.treat_all,color=COLORS["orange"],ls="--",label="Treat all")
     axes[1].plot(dca.threshold,dca.treat_none,color=COLORS["grey"],label="Treat none")
     axes[1].set(xlabel="Threshold probability",ylabel="Net benefit",xlim=(.05,.9),ylim=(-.1,.9));axes[1].grid(alpha=.18);axes[1].legend(frameon=False);axes[1].set_title("Exploratory decision curve")
-    fig.suptitle("Figure 5. Conditional calibration and decision-curve analysis",fontsize=14,weight="bold")
-    fig.tight_layout();_save(fig,directory,"Figure_5_calibration_dca")
+    fig.tight_layout(w_pad=2.4);_save(fig,directory,"Figure_5_calibration_dca")
 
 
 def stability_figure(directory: Path, stability: pd.DataFrame, frame: pd.DataFrame):
@@ -231,13 +231,12 @@ def correlation_figure(directory: Path, rho: pd.DataFrame, q: pd.DataFrame):
     _style(); fig,ax=plt.subplots(figsize=(8.2,7.2));im=ax.imshow(rho.loc[CYTOKINES9,CYTOKINES9],vmin=-1,vmax=1,cmap="RdBu_r")
     for i,a in enumerate(CYTOKINES9):
         for j,b in enumerate(CYTOKINES9):
-            if i==j: text="1.00"
+            if i==j: text=""
             else:
                 qq=q.loc[a,b]; stars="***" if qq<.001 else "**" if qq<.01 else "*" if qq<.05 else ""
-                text=f"{rho.loc[a,b]:.2f}{stars}"
+                text=stars
             ax.text(j,i,text,ha="center",va="center",fontsize=7,color="white" if abs(rho.loc[a,b])>.55 else "black")
     ax.set_xticks(range(9),CYTOKINES9,rotation=45,ha="right");ax.set_yticks(range(9),CYTOKINES9);fig.colorbar(im,ax=ax,label="Spearman ρ",shrink=.8)
-    ax.set_title("Figure 7. Cytokine correlation architecture in LA-HLH",weight="bold")
     _save(fig,directory,"Figure_7_cytokine_correlation")
 
 
@@ -349,10 +348,6 @@ def supplementary_performance(directory: Path, evaluations: dict):
     op_sd = [operating["sensitivity"].std(ddof=1), operating["specificity"].std(ddof=1)]
 
     fig, axes = plt.subplots(1, 3, figsize=(16.2, 6.1), dpi=180)
-    fig.suptitle(
-        "Recalculated Figure S1. Conditional internal-performance summaries",
-        fontsize=18, fontweight="bold",
-    )
     color = "#3478BD"
     panels = [
         (axes[0], ["Core 6", "Elastic 17"], auc_mean, auc_sd, "AUC", "A. Discrimination", (0.82, 0.975)),
@@ -372,7 +367,7 @@ def supplementary_performance(directory: Path, evaluations: dict):
             ax.annotate(f"{mean:.3f} ± {sd:.3f}", (xi, mean), xytext=(0, 14),
                         textcoords="offset points", ha="center", fontsize=10, fontweight="bold")
         ax.spines[["top", "right"]].set_visible(False)
-    fig.tight_layout(rect=(0, 0, 1, 0.93), w_pad=3.0)
+    fig.tight_layout(w_pad=3.0)
     directory.mkdir(parents=True, exist_ok=True)
     fig.savefig(directory / "Figure_S1_performance_summary.png", dpi=180, bbox_inches="tight")
     fig.savefig(directory / "Figure_S1_performance_summary.pdf", bbox_inches="tight")
@@ -380,25 +375,39 @@ def supplementary_performance(directory: Path, evaluations: dict):
 
 
 def supplementary_css(directory: Path, css: pd.DataFrame):
-    _style();data=css.loc[css.complete];groups=[data.loc[data.outcome.eq(0),"CSS"],data.loc[data.outcome.eq(1),"CSS"]]
-    fig,ax=plt.subplots(figsize=(6.4,5.2));bp=ax.boxplot(groups,labels=["Lymphoma control","LA-HLH"],patch_artist=True,showfliers=False);bp["boxes"][0].set_facecolor("#FDEBD7");bp["boxes"][1].set_facecolor("#DCEBFA")
+    _style();data=css.loc[css.complete];groups=[data.loc[data.outcome.eq(1),"CSS"],data.loc[data.outcome.eq(0),"CSS"]]
+    fig,ax=plt.subplots(figsize=(6.4,5.2));bp=ax.boxplot(groups,labels=["LA-HLH","Lymphoma control"],patch_artist=True,showfliers=False);bp["boxes"][0].set_facecolor("#DCEBFA");bp["boxes"][1].set_facecolor("#FDEBD7")
     rng=np.random.default_rng(88)
     for j,values in enumerate(groups,1):ax.scatter(j+rng.normal(0,.055,len(values)),values,s=20,color=COLORS["navy"],alpha=.65)
-    ax.set_ylabel("Cytokine Storm Score");ax.grid(axis="y",alpha=.18);ax.set_title("Figure S2. Cytokine Storm Score at diagnosis",weight="bold");_save(fig,directory,"Figure_S2_css")
+    for j,values in enumerate(groups,1): ax.text(j,np.nanmax(data.CSS)+.45,f"median {np.median(values):.2f}",ha="center",fontsize=9)
+    ax.text(.02,.02,"Mann–Whitney P<0.001; AUC 0.817",transform=ax.transAxes,fontsize=9)
+    ax.set_ylabel("Cytokine Storm Score");ax.grid(axis="y",alpha=.18);_save(fig,directory,"Figure_S2_css")
 
 
 def supplementary_coefficients(directory: Path, coefficients: pd.DataFrame):
-    _style();data=coefficients.sort_values("Coefficient");fig,ax=plt.subplots(figsize=(7,4.7));ax.barh(data.Feature,data.Coefficient,color=COLORS["blue"]);ax.axvline(0,color=COLORS["grey"],lw=1);ax.set_xlabel("Standardized coefficient");ax.grid(axis="x",alpha=.18);ax.set_title("Figure S3. Locked six-feature research specification",weight="bold");_save(fig,directory,"Figure_S3_locked_coefficients")
+    _style();data=coefficients.sort_values("Coefficient"); injury={"LDH","TB","AST/ALT"}; colors=[COLORS["blue"] if f in injury else COLORS["orange"] for f in data.Feature]
+    fig,ax=plt.subplots(figsize=(7,4.7));bars=ax.barh(data.Feature,data.Coefficient,color=colors);ax.axvline(0,color=COLORS["grey"],lw=1);ax.set_xlabel("Standardized coefficient");ax.grid(axis="x",alpha=.18)
+    for bar,value in zip(bars,data.Coefficient): ax.text(value+.03,bar.get_y()+bar.get_height()/2,f"{value:.2f}",va="center",fontsize=9)
+    _save(fig,directory,"Figure_S3_locked_coefficients")
 
 
 def supplementary_rules(directory: Path, rules: pd.DataFrame):
-    _style();pivot=rules.pivot(index="Rule",columns="Group",values="Percent").reindex(["Rule A","Rule B","Rule C"]);x=np.arange(3);fig,ax=plt.subplots(figsize=(7.4,4.8));ax.bar(x-.18,pivot["LA-HLH"],.36,label="LA-HLH",color=COLORS["blue"]);ax.bar(x+.18,pivot["Control"],.36,label="Control",color=COLORS["orange"]);ax.set_xticks(x,pivot.index);ax.set_ylabel("Rule-positive (%)");ax.set_ylim(0,105);ax.legend(frameon=False);ax.grid(axis="y",alpha=.18);ax.set_title("Figure S4. Exploratory bedside pathways",weight="bold");_save(fig,directory,"Figure_S4_bedside_rules")
+    _style();fig,axes=plt.subplots(1,3,figsize=(11.4,3.5));
+    for ax,rule in zip(axes,["Rule A","Rule B","Rule C"]):
+        subset=rules[rules.Rule.eq(rule)].set_index("Group"); case_pos=int(subset.loc["LA-HLH","Rule-positive n"]); control_pos=int(subset.loc["Control","Rule-positive n"])
+        case_n=int(subset.loc["LA-HLH","Complete n"]); control_n=int(subset.loc["Control","Complete n"])
+        matrix=np.array([[case_pos,case_n-case_pos],[control_pos,control_n-control_pos]])
+        ax.imshow(matrix,cmap="Blues",vmin=0,vmax=max(1,matrix.max()))
+        for i in range(2):
+            for j in range(2): ax.text(j,i,f"{matrix[i,j]}\n({matrix[i,j]/[case_n,control_n][i]:.1%})",ha="center",va="center",color="white" if matrix[i,j]>.55*matrix.max() else "black")
+        ax.set_xticks([0,1],["Rule+","Rule−"]);ax.set_yticks([0,1],["LA-HLH","Control"]);ax.set_title(rule)
+    fig.tight_layout(w_pad=2);_save(fig,directory,"Figure_S4_bedside_rules")
 
 
 def supplementary_partial_effects(directory: Path, curves: pd.DataFrame):
     _style()
     for feature, number, label in [("TB",5,"Total bilirubin"),("LDH",6,"LDH")]:
-        data=curves[curves.feature.eq(feature)];fig,ax=plt.subplots(figsize=(8.2,5));ax.fill_between(data.grid,data.lower_95,data.upper_95,color="#B9D5E7",alpha=.65,label="Restricted GAM bootstrap 95% interval");ax.plot(data.grid,data.gam_effect,color=COLORS["blue"],lw=2.3,label="Restricted GAM");ax.plot(data.grid,data.linear_effect,color=COLORS["orange"],lw=2.1,label="Matched linear L2");ax.axhline(0,color=COLORS["grey"],lw=1);ax.set_xscale("log");ax.set_xlabel(label);ax.set_ylabel("Adjusted log-odds difference from median");ax.grid(alpha=.18);ax.legend(frameon=False);ax.set_title(f"Figure S{number}. Prespecified nonlinear sensitivity: {label}",weight="bold");_save(fig,directory,f"Figure_S{number}_{feature.lower()}_partial_effect")
+        data=curves[curves.feature.eq(feature)];fig,ax=plt.subplots(figsize=(7.5,4.5));ax.fill_between(data.grid,data.lower_95,data.upper_95,color="#B9D5E7",alpha=.65,label="Restricted GAM bootstrap 95% interval");ax.plot(data.grid,data.gam_effect,color=COLORS["blue"],lw=2.3,label="Restricted GAM");ax.plot(data.grid,data.linear_effect,color=COLORS["orange"],lw=2.1,label="Matched linear L2");ax.axhline(0,color=COLORS["grey"],lw=1);ax.set_xscale("log");ax.set_xlabel(label);ax.set_ylabel("Adjusted log-odds difference from median");ax.grid(alpha=.18);ax.legend(frameon=False);fig.tight_layout();_save(fig,directory,f"Figure_S{number}_{feature.lower()}_partial_effect")
 
 
 def make_all_figures(directory: str | Path, frame, evaluations, stability, rho, q, css, subtype_marker_auc,

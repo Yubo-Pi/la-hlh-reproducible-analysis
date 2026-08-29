@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import platform
 import sys
@@ -58,6 +59,18 @@ def _write_json(path: Path, value):
     path.write_text(json.dumps(value, indent=2, ensure_ascii=False, default=_json_default), encoding="utf-8")
 
 
+def _write_output_manifest(output: Path):
+    rows = []
+    for path in sorted(output.rglob("*")):
+        if path.is_file() and path.name != "MANIFEST.csv":
+            rows.append({
+                "path": str(path.relative_to(output)),
+                "bytes": path.stat().st_size,
+                "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+            })
+    pd.DataFrame(rows).to_csv(output / "MANIFEST.csv", index=False)
+
+
 def _save_evaluation(result, stem: str, intermediate: Path):
     result.predictions.to_csv(intermediate/f"{stem}_outer_predictions.csv", index=False)
     result.aggregated.to_csv(intermediate/f"{stem}_patient_predictions.csv", index=False)
@@ -109,6 +122,59 @@ def _stability_table(full, lpd):
     return merged[merged.feature.isin(CORE6)].sort_values("consensus_frequency_full",ascending=False).reset_index(drop=True)
 
 
+def _end_to_end_table(evaluation):
+    """Export every component reported in manuscript Supplementary Table S14."""
+    summary = evaluation.summary
+    tuning = evaluation.tuning
+    coefficients = evaluation.coefficients
+    total_folds = len(tuning)
+    panel_counts = tuning.panel_size.value_counts().sort_index()
+    frequencies = coefficients.groupby("feature").size().div(total_folds).sort_values(ascending=False)
+    rows = [
+        ("Outer validation structure", f"{tuning.repeat.nunique()} repeats × {tuning.fold.nunique()} folds ({total_folds} outer tests)", "All discovery and tuning confined to outer-training data"),
+        ("Mean repetition-level AUC", f"{summary['repeat_auc_mean']:.3f}±{summary['repeat_auc_sd']:.3f}", "Primary pipeline-level discrimination"),
+        ("Mean repetition-level Brier score", f"{summary['repeat_brier_mean']:.3f}±{summary['repeat_brier_sd']:.3f}", "Pipeline-level probability error"),
+        ("Patient-level aggregated AUC", f"{summary['aggregated_auc']:.3f}", "Predictions averaged across repeated outer tests"),
+        ("Selected panel size", f"{int(tuning.panel_size.min())}–{int(tuning.panel_size.max())} features; six features in {int(panel_counts.get(6, 0))}/{total_folds} folds", "Panel-size variability reflects discovery uncertainty"),
+    ]
+    for feature in ["LDH", "IL-10", "TB", "IL-1RA", "AST/ALT", "TNF-α"]:
+        rows.append((f"{feature} selection frequency", f"{frequencies.get(feature, 0):.0%}", "Core feature"))
+    rows.append((
+        "Age / AST / CXCL9 selection frequency",
+        " / ".join(f"{frequencies.get(feature, 0):.0%}" for feature in ["Age", "AST", "CXCL9"]),
+        "Most frequent non-core additions",
+    ))
+    return pd.DataFrame(rows, columns=["Component", "Estimate", "Interpretation"])
+
+
+def _domain_table(domain, increments, beijing, loco_auc):
+    """Export the complete manuscript Supplementary Table S10 in one CSV."""
+    inc = increments.set_index("comparison")
+    rows = []
+    for cohort, table in [("Full cohort (n=89)", domain), ("Beijing-only (n=72; 61 LA-HLH/11 controls)", beijing)]:
+        for _, row in table.iterrows():
+            comparison = "Reference" if row["model"] == "Integrated" else "Sensitivity analysis"
+            if cohort.startswith("Full") and row["model"] != "Integrated":
+                key = f"Integrated - {row['model']}"
+                delta = inc.loc[key]
+                comparison = (
+                    f"Integrated - {row['model'].lower()}: +{delta.delta_auc:.3f} "
+                    f"(95% bootstrap CI {delta.bootstrap_ci_low:.3f} to {delta.bootstrap_ci_high:.3f})"
+                )
+            rows.append({
+                "Cohort": cohort, "Model": row["model"], "Features": row["features"],
+                "Mean AUC ± SD": f"{row.mean_auc:.3f}±{row.sd_auc:.3f}",
+                "Patient-level AUC": f"{row.patient_auc:.3f}", "Incremental comparison": comparison,
+            })
+    rows.append({
+        "Cohort": "Leave-one-center-out (all 4 centers)", "Model": "Integrated",
+        "Features": "All six features", "Mean AUC ± SD": "—",
+        "Patient-level AUC": f"{loco_auc:.3f}",
+        "Incremental comparison": "Exploratory center-held-out sensitivity",
+    })
+    return pd.DataFrame(rows)
+
+
 def run_pipeline(data_path: str | Path, output_dir: str | Path, mode: str = "full"):
     output=Path(output_dir);tables=output/"tables";intermediate=output/"intermediate";figures=output/"figures";models=output/"models"
     for directory in [tables,intermediate,figures,models]:directory.mkdir(parents=True,exist_ok=True)
@@ -136,14 +202,17 @@ def run_pipeline(data_path: str | Path, output_dir: str | Path, mode: str = "ful
     for key,result in evaluations.items():_save_evaluation(result,key,intermediate)
     performance=_performance_table(evaluations);performance.to_csv(tables/"Main_Table_2_conditional_performance.csv",index=False)
     operating=_operating_table(evaluations);operating.to_csv(tables/"Main_Table_3_operating_characteristics.csv",index=False)
-    predictive_values(.923,.971).to_csv(intermediate/"prevalence_sensitivity_PPV_NPV.csv",index=False)
+    full_summary = evaluations["core6_full"].summary
+    predictive_values(
+        full_summary["sensitivity_mean"], full_summary["specificity_mean"]
+    ).to_csv(intermediate/"prevalence_sensitivity_PPV_NPV.csv",index=False)
     print("[4/8] Stability and end-to-end feature-discovery validation",flush=True)
     stability_full=discovery_stability(data.X,y);stability_full["cohort"]="Full cohort"
     stability_lpd=discovery_stability(lpd_x,lpd_y);stability_lpd["cohort"]="LPD excluded"
     stability=pd.concat([stability_full,stability_lpd],ignore_index=True);stability.to_csv(intermediate/"all_feature_stability.csv",index=False)
     stability_table=_stability_table(stability_full,stability_lpd);stability_table.to_csv(tables/"Main_Table_4_selection_stability.csv",index=False)
     e2e=end_to_end_nested(data.X,y,data.ids);_save_evaluation(e2e,"end_to_end",intermediate)
-    pd.DataFrame([e2e.summary]).to_csv(tables/"Table_S14_end_to_end_validation.csv",index=False)
+    _end_to_end_table(e2e).to_csv(tables/"Table_S14_end_to_end_validation.csv",index=False)
     print("[5/8] Locked research specification and longitudinal probabilities",flush=True)
     locked,recalibrator,locked_table,locked_meta=fit_locked_model(data.X,y,CORE6);locked_table.to_csv(tables/"Table_S4_locked_research_specification.csv",index=False);_write_json(models/"locked_model_metadata.json",locked_meta)
     joblib.dump({"pipeline":locked,"recalibrator":recalibrator,"features":list(CORE6),"metadata":locked_meta,"research_only":True},models/"locked_research_model.joblib")
@@ -151,9 +220,10 @@ def run_pipeline(data_path: str | Path, output_dir: str | Path, mode: str = "ful
     subtype_auc=subtype_signature_auc(frame,evaluations["core6_full"].aggregated);subtype_auc.to_csv(intermediate/"subtype_signature_auc.csv",index=False)
     print("[6/8] Domain, largest-center and center-held-out sensitivities",flush=True)
     domain_summary,domain_repeats,domain_predictions,domain_increments=domain_decomposition(data.X,y,c=.3,bootstrap_repeats=10_000 if mode=="full" else 1000)
-    domain_summary.to_csv(tables/"Table_S10_domain_decomposition.csv",index=False);domain_repeats.to_csv(intermediate/"domain_repeat_metrics.csv",index=False);domain_predictions.to_csv(intermediate/"domain_patient_predictions.csv",index=False);domain_increments.to_csv(intermediate/"domain_auc_bootstrap_increments.csv",index=False)
+    domain_repeats.to_csv(intermediate/"domain_repeat_metrics.csv",index=False);domain_predictions.to_csv(intermediate/"domain_patient_predictions.csv",index=False);domain_increments.to_csv(intermediate/"domain_auc_bootstrap_increments.csv",index=False)
     beijing,beijing_repeats,beijing_predictions=beijing_sensitivity(frame,data.X,y,c=.3);beijing.to_csv(intermediate/"beijing_domain_summary.csv",index=False);beijing_repeats.to_csv(intermediate/"beijing_domain_repeats.csv",index=False);beijing_predictions.to_csv(intermediate/"beijing_domain_predictions.csv",index=False)
     loco_rows,loco_predictions,loco_auc=leave_one_center_out(frame,data.X,y,c=.3);loco_rows.to_csv(intermediate/"leave_one_center_out.csv",index=False);loco_predictions.to_csv(intermediate/"leave_one_center_out_predictions.csv",index=False);_write_json(intermediate/"leave_one_center_out_summary.json",{"pooled_auc":loco_auc,"C":.3})
+    _domain_table(domain_summary,domain_increments,beijing,loco_auc).to_csv(tables/"Table_S10_domain_decomposition.csv",index=False)
     adjusted_rows,adjusted_summary=non_hodgkin_adjustment(frame,evaluations["core6_full"].aggregated.sort_values("patient_index").raw_probability);adjusted_rows.to_csv(intermediate/"non_hodgkin_adjusted_predictions.csv",index=False);_write_json(intermediate/"non_hodgkin_adjustment_summary.json",adjusted_summary)
     print("[7/8] Restricted-GAM and assay-boundary sensitivities",flush=True)
     gam_summary,gam_repeats,gam_predictions=gam_sensitivity(data.X,y,frame.lpd_background)
@@ -175,5 +245,6 @@ def run_pipeline(data_path: str | Path, output_dir: str | Path, mode: str = "ful
     print("[8/8] Generating all 8 main and 6 supplementary figures",flush=True)
     make_all_figures(figures,frame,evaluations,stability,rho,q,css,subtype_marker_auc,subtype_auc,locked_table,rules,curves,e2e)
     environment={"python":sys.version,"platform":platform.platform(),"numpy":np.__version__,"pandas":pd.__version__,"scipy":scipy.__version__,"scikit_learn":sklearn.__version__};_write_json(output/"environment_used.json",environment)
+    _write_output_manifest(output)
     print(f"Completed. Outputs: {output}",flush=True)
     return {"output":str(output)}

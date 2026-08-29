@@ -353,10 +353,13 @@ def validation_sample_sizes() -> pd.DataFrame:
     rows = []
     for metric, p, group in [("Sensitivity", .90, "LA-HLH cases"), ("Specificity", .50, "non-HLH controls")]:
         for d in (.10, .075, .05):
-            required = math.ceil(1.96**2 * p * (1-p) / d**2)
+            raw_required = 1.96**2 * p * (1-p) / d**2
+            required = math.ceil(raw_required)
             rows.append({
                 "Metric": metric, "Planning value": p, "95% CI half-width": d,
-                "Required n": required, "Target n after 15% incomplete-data allowance": math.ceil(required / .85), "Group": group,
+                "Required n": required,
+                "Target n after 15% incomplete-data allowance": math.ceil(raw_required / .85),
+                "Group": group,
             })
     return pd.DataFrame(rows)
 
@@ -366,7 +369,13 @@ def predictive_values(sensitivity: float, specificity: float) -> pd.DataFrame:
     for prevalence in (.20, .40, .60):
         ppv = sensitivity * prevalence / (sensitivity * prevalence + (1-specificity) * (1-prevalence))
         npv = specificity * (1-prevalence) / ((1-sensitivity) * prevalence + specificity * (1-prevalence))
-        rows.append({"Pretest probability": prevalence, "PPV": ppv, "NPV": npv})
+        rows.append({
+            "Pretest probability": prevalence,
+            "Sensitivity input": sensitivity,
+            "Specificity input": specificity,
+            "PPV": ppv,
+            "NPV": npv,
+        })
     return pd.DataFrame(rows)
 
 

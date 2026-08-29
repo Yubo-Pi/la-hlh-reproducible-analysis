@@ -4,7 +4,13 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from lahhlh_repro.analyses import bedside_rules, cytokine_storm_score, locked_longitudinal
+from lahhlh_repro.analyses import (
+    bedside_rules,
+    cytokine_storm_score,
+    locked_longitudinal,
+    predictive_values,
+    validation_sample_sizes,
+)
 from lahhlh_repro.constants import CORE6
 from lahhlh_repro.data import assay_censoring, load_study
 from lahhlh_repro.modeling import fit_locked_model
@@ -72,3 +78,13 @@ def test_locked_longitudinal(study):
     assert summary["week2_median_probability"] == pytest.approx(.125, abs=.001)
     assert summary["patients_with_decline"] == 6
     assert summary["paired_wilcoxon_p"] == pytest.approx(.015625)
+
+
+def test_planning_and_prevalence_calculations():
+    sizes = validation_sample_sizes()
+    assert sizes["Required n"].tolist() == [35, 62, 139, 97, 171, 385]
+    assert sizes["Target n after 15% incomplete-data allowance"].tolist() == [41, 73, 163, 113, 201, 452]
+
+    values = predictive_values(.923, .964)
+    assert np.allclose(values["PPV"], [.865042, .944729, .974657], atol=5e-7)
+    assert np.allclose(values["NPV"], [.980422, .949442, .893006], atol=5e-7)
