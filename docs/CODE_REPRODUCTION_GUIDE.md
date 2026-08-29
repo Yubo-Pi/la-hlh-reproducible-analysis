@@ -130,7 +130,8 @@ outputs/
 ├── figures/         # Main Figures 1–8 and Supplementary Figures S1–S6, PNG and PDF
 ├── intermediate/    # Per-repeat, per-fold, tuning, prediction, and sensitivity records
 ├── models/          # Locked research model and metadata
-└── environment_used.json
+├── environment_used.json
+└── MANIFEST.csv     # Size and SHA-256 of every generated output
 ```
 
 Important review files include:
